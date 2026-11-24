@@ -1,0 +1,5 @@
+﻿*.bak
+*.idsig
+*.zip
+dist/
+android-*-backup/

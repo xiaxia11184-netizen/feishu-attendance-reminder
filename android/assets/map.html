@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://tile.openstreetmap.org; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>在地图上选点</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#e8ede9;color:#172b22;font:15px system-ui,sans-serif}
+#map{position:absolute;inset:0;overflow:hidden;touch-action:none;background:#e1e8e3} #map img{position:absolute;width:256px;height:256px;pointer-events:none}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:100%;border:3px solid #fff;background:#0b6b4a;box-shadow:0 0 0 2px #0b6b4a;pointer-events:none}
+.panel{position:absolute;left:14px;right:14px;display:flex;gap:8px;align-items:center}
+.top{top:34px;justify-content:space-between}.bottom{bottom:28px;background:#fff;padding:10px;border-radius:14px;justify-content:space-between;box-shadow:0 6px 24px #0002}
+button{padding:11px 14px;border:0;border-radius:9px;background:#fff;color:#172b22;font:inherit;font-weight:600;box-shadow:0 1px 5px #0002}
+#choose{background:#0b6b4a;color:#fff} #coords{font-size:12px;color:#394d43} #credit{position:absolute;right:5px;bottom:1px;background:#ffffffe5;font-size:10px;padding:2px 5px;color:#24382d}
+</style>
+</head>
+<body>
+<div id="map" aria-label="拖动地图选点"></div><div id="cross"></div>
+<div class="panel top"><button id="back">返回</button><span><button id="out" aria-label="缩小">−</button> <button id="in" aria-label="放大">＋</button></span></div>
+<div class="panel bottom"><div>地图中心点<br><span id="coords"></span></div><button id="choose">选这里</button></div>
+<a id="credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+<script>
+const map = document.getElementById('map');
+const coords = document.getElementById('coords');
+const start = location.hash.slice(1).split(',').map(Number);
+let lat = Number.isFinite(start[0]) ? start[0] : 30;
+let lon = Number.isFinite(start[1]) ? start[1] : 105;
+let zoom = start[2] || 4;
+let tiles = new Map(), pointer = null, frame = 0;
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const wrap = (value, size) => (value % size + size) % size;
+function project() {
+    const size = 256 * 2 ** zoom;
+    const angle = clamp(lat, -85.051128, 85.051128) * Math.PI / 180;
+    return [(lon + 180) / 360 * size, (1 - Math.asinh(Math.tan(angle)) / Math.PI) / 2 * size];
+}
+function shift(dx, dy) {
+    const size = 256 * 2 ** zoom;
+    const [x, y] = project();
+    lon = wrap(x + dx, size) / size * 360 - 180;
+    lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * clamp(y + dy, 0, size) / size))) * 180 / Math.PI;
+    requestRender();
+}
+function requestRender() {
+    if (!frame) frame = requestAnimationFrame(() => { frame = 0; render(); });
+}
+function render() {
+    const [x, y] = project();
+    const left = x - map.clientWidth / 2, top = y - map.clientHeight / 2;
+    const edge = 2 ** zoom;
+    const next = new Map();
+    for (let tx = Math.floor(left / 256); tx <= Math.floor((left + map.clientWidth - 1) / 256); tx++) {
+        for (let ty = Math.max(0, Math.floor(top / 256)); ty < edge && ty <= Math.floor((top + map.clientHeight - 1) / 256); ty++) {
+            const key = `${zoom}/${tx}/${ty}`;
+            let img = tiles.get(key);
+            if (!img) {
+                img = document.createElement('img');
+                img.alt = '';
+                img.src = `https://tile.openstreetmap.org/${zoom}/${wrap(tx, edge)}/${ty}.png`;
+                map.appendChild(img);
+            }
+            img.style.transform = `translate(${Math.round(tx * 256 - left)}px,${Math.round(ty * 256 - top)}px)`;
+            next.set(key, img);
+        }
+    }
+    for (const [key, img] of tiles) if (!next.has(key)) img.remove();
+    tiles = next;
+    coords.textContent = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+}
+map.onpointerdown = event => {
+    pointer = {id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+    map.setPointerCapture(event.pointerId);
+};
+map.onpointermove = event => {
+    if (!pointer || event.pointerId !== pointer.id) return;
+    if (event.clientX !== pointer.x || event.clientY !== pointer.y) pointer.moved = true;
+    shift(pointer.x - event.clientX, pointer.y - event.clientY);
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+};
+map.onpointerup = event => {
+    if (pointer && event.pointerId === pointer.id && !pointer.moved)
+        shift(event.clientX - map.clientWidth / 2, event.clientY - map.clientHeight / 2);
+    pointer = null;
+};
+map.onpointercancel = () => { pointer = null; };
+document.getElementById('out').onclick = () => { zoom = clamp(zoom - 1, 2, 19); requestRender(); };
+document.getElementById('in').onclick = () => { zoom = clamp(zoom + 1, 2, 19); requestRender(); };
+document.getElementById('choose').onclick = () => PlacePicker.select(lat, lon);
+document.getElementById('back').onclick = () => PlacePicker.close();
+addEventListener('resize', requestRender);
+requestRender();
+</script>
+</body>
+</html>

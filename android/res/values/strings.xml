@@ -1,0 +1,3 @@
+<resources>
+    <string name="access_description">读取手机飞书当前假勤页的上下班打卡结果，将时段开启或结束同步给自己的电脑。</string>
+</resources>
