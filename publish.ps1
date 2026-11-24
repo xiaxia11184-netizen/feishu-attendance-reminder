@@ -56,7 +56,7 @@ if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force 
 Compress-Archive -LiteralPath (Join-Path $root 'FeishuAttendanceReminder.exe'), (Join-Path $root 'FeishuAttendanceBridge.apk'), $docPath -DestinationPath $zipPath
 
 $proxyOpen = Test-ProxyOpen
-$gitProxyArgs = if ($proxyOpen) { @() } else { @('-c', 'http.proxy=', '-c', 'https.proxy=') }
+$gitProxyArgs = if ($proxyOpen) { @('-c', 'http.proxy=http://127.0.0.1:7897', '-c', 'https.proxy=http://127.0.0.1:7897') } else { @('-c', 'http.proxy=', '-c', 'https.proxy=') }
 $curlProxyArgs = if ($proxyOpen) { @('-x', 'http://127.0.0.1:7897') } else { @('--noproxy', '*') }
 
 Push-Location -LiteralPath $root
