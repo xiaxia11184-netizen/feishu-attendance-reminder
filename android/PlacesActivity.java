@@ -22,6 +22,7 @@ public final class PlacesActivity extends Activity {
     private AssistantUi ui;
     private LinearLayout content;
     private List<PlaceAlerts.Place> places;
+    private PlaceAlerts.Place pendingPlace;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -161,8 +162,13 @@ public final class PlacesActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
-        if (code == 5 && result == RESULT_OK && data != null) editPlace(null,
-            data.getDoubleExtra("lat", 0), data.getDoubleExtra("lon", 0));
+        if (code == 5 && result == RESULT_OK && data != null) {
+            editPlace(null, data.getDoubleExtra("lat", 0), data.getDoubleExtra("lon", 0));
+        } else if (code == 6 && result == RESULT_OK && data != null) {
+            PlaceAlerts.Place target = pendingPlace;
+            pendingPlace = null;
+            editPlace(target, data.getDoubleExtra("lat", 0), data.getDoubleExtra("lon", 0));
+        }
     }
 
     private void editPlace(PlaceAlerts.Place original, double latitude, double longitude) {
@@ -185,12 +191,22 @@ public final class PlacesActivity extends Activity {
         departure.setText("离开时提醒签退");
         departure.setChecked(original == null ? PlaceAlerts.usesDepartureLocation(this) : original.departure);
         box.addView(departure);
+        android.widget.Button repick = ui.button("在地图上重新选点", false, () -> { });
+        LinearLayout.LayoutParams repickLayout = new LinearLayout.LayoutParams(-1, -2);
+        repickLayout.topMargin = ui.dp(10);
+        box.addView(repick, repickLayout);
         AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle(original == null ? "保存地图地点" : "编辑地点")
             .setView(box).setNegativeButton("取消", null).setPositiveButton("保存", null);
         if (original != null) builder.setNeutralButton("删除", (dialog, which) -> new AlertDialog.Builder(this)
             .setTitle("删除「" + original.name + "」？").setNegativeButton("取消", null)
             .setPositiveButton("删除", (ask, answer) -> savePlace(original, null)).show());
         AlertDialog dialog = builder.show();
+        repick.setOnClickListener(view -> {
+            pendingPlace = original;
+            dialog.dismiss();
+            startActivityForResult(new Intent(this, MapActivity.class)
+                .putExtra("lat", latitude).putExtra("lon", longitude), 6);
+        });
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
             String title = name.getText().toString().trim();
             if (title.isEmpty()) { name.setError("请输入地点名称"); return; }

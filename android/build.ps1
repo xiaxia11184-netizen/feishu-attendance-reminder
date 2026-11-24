@@ -23,7 +23,7 @@ try {
     $attendanceAligned = Join-Path $attendanceTemp 'aligned.apk'
     $attendanceClassJar = Join-Path $attendanceTemp 'classes.jar'
     Invoke-AttendanceBuildStep (Join-Path $attendanceBuildTools 'aapt2.exe') @('compile','--dir',(Join-Path $PSScriptRoot 'res'),'-o',$attendanceResources)
-    Invoke-AttendanceBuildStep (Join-Path $attendanceBuildTools 'aapt2.exe') @('link','-I',$attendanceAndroidJar,'--manifest',(Join-Path $PSScriptRoot 'AndroidManifest.xml'),'-A',(Join-Path $PSScriptRoot 'assets'),'--min-sdk-version','26','--target-sdk-version','35','--version-code','6','--version-name','2.4','-o',$attendanceUnsigned,$attendanceResources)
+    Invoke-AttendanceBuildStep (Join-Path $attendanceBuildTools 'aapt2.exe') @('link','-I',$attendanceAndroidJar,'--manifest',(Join-Path $PSScriptRoot 'AndroidManifest.xml'),'-A',(Join-Path $PSScriptRoot 'assets'),'--min-sdk-version','26','--target-sdk-version','35','--version-code','7','--version-name','2.5','-o',$attendanceUnsigned,$attendanceResources)
     $attendanceJava = Get-ChildItem -Path $PSScriptRoot -Filter '*.java' -File | ForEach-Object FullName
     Invoke-AttendanceBuildStep 'javac.exe' (@('-encoding','UTF-8','--release','8','-classpath',$attendanceAndroidJar,'-d',$attendanceClasses) + @($attendanceJava))
     Invoke-AttendanceBuildStep 'jar.exe' @('cf',$attendanceClassJar,'-C',$attendanceClasses,'.')
