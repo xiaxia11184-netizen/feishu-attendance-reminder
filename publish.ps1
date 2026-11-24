@@ -130,11 +130,11 @@ try {
     $relId = $relObj.id
 
     $assets = @(
-        @{ Path = $zipPath; Name = [IO.Path]::GetFileName($zipPath); Mime = 'application/zip' },
-        @{ Path = (Join-Path $root 'FeishuAttendanceBridge.apk'); Name = 'FeishuAttendanceBridge.apk'; Mime = 'application/vnd.android.package-archive' }
+        @{ Path = $zipPath; UploadName = "FeishuAttendanceAssistant-$Version.zip"; Label = [IO.Path]::GetFileName($zipPath); Mime = 'application/zip' },
+        @{ Path = (Join-Path $root 'FeishuAttendanceBridge.apk'); UploadName = 'FeishuAttendanceBridge.apk'; Label = ''; Mime = 'application/vnd.android.package-archive' }
     )
     foreach ($asset in $assets) {
-        $existingAsset = $relObj.assets | Where-Object { $_.name -eq $asset.Name } | Select-Object -First 1
+        $existingAsset = $relObj.assets | Where-Object { $_.name -eq $asset.UploadName -or ($asset.Label -and $_.label -eq $asset.Label) } | Select-Object -First 1
         if ($existingAsset) {
             & curl.exe -s @curlProxyArgs -X DELETE `
                 -H "Authorization: Bearer $token" `
@@ -142,19 +142,20 @@ try {
                 -H "User-Agent: feishu-publisher" `
                 "https://api.github.com/repos/$repoOwner/$repoName/releases/assets/$($existingAsset.id)" | Out-Null
         }
-        $encName = [Uri]::EscapeDataString($asset.Name)
+        $encName = [Uri]::EscapeDataString($asset.UploadName)
+        $query = if ($asset.Label) { "name=$encName&label=$([Uri]::EscapeDataString($asset.Label))" } else { "name=$encName" }
         $upResp = & curl.exe -s @curlProxyArgs -w "`nHTTP:%{http_code}" `
             -H "Authorization: Bearer $token" `
             -H "Accept: application/vnd.github+json" `
             -H "User-Agent: feishu-publisher" `
             -H "Content-Type: $($asset.Mime)" `
             --data-binary "@$($asset.Path)" `
-            "https://uploads.github.com/repos/$repoOwner/$repoName/releases/$relId/assets?name=$encName"
+            "https://uploads.github.com/repos/$repoOwner/$repoName/releases/$relId/assets?$query"
         $upCode = ($upResp | Select-String '^HTTP:(\d+)').Matches.Groups[1].Value
         if ($upCode -ne '201') {
-            throw "Asset upload failed for $($asset.Name) (HTTP $upCode)"
+            throw "Asset upload failed for $($asset.UploadName) (HTTP $upCode)"
         }
-        Write-Host "Uploaded release asset: $($asset.Name)"
+        Write-Host "Uploaded release asset: $($asset.UploadName)"
     }
     Write-Host "Published v$Version to https://github.com/$repoOwner/$repoName/releases/tag/v$Version"
 }
