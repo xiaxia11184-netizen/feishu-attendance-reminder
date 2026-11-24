@@ -106,6 +106,8 @@ public final class GuideActivity extends Activity {
             enabled ? "考勤识别已就绪，可以继续下一步" : "请点击下方按钮前往系统设置开启", null);
         ui.add(card, ui.button(enabled ? "已开启 · 查看系统设置" : "去系统设置开启", !enabled,
             () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))), 12);
+        ui.add(card, ui.button("⚡ 一键检查并开启全部权限", false,
+            () -> startActivity(new Intent(this, PermissionsActivity.class))), 10);
         ui.hint(card, "\uD83D\uDCA1 在设置里找到「已下载的应用」或「已安装的服务」→「飞书考勤助手」→ 打开开关，然后返回这里。");
     }
 

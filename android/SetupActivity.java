@@ -108,16 +108,22 @@ public final class SetupActivity extends Activity {
         boolean hasArrival = places.stream().anyMatch(place -> place.arrival);
         boolean needsBg = (hasArrival || PlaceAlerts.usesDepartureLocation(this)) && !PlaceAlerts.hasBackgroundLocation(this);
         boolean needsComputer = !hasArrival && !mode.equals("place") && !ConnectionActivity.receivedSignal(preferences);
+        int missingPerms = Permissions.missingRequiredCount(this);
 
         if (!recognition) {
             nextStep.setText("请开启考勤识别，助手才能区分签到和签退状态。");
-            actionButton.setText("开启考勤识别");
-            actionButton.setOnClickListener(view -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+            actionButton.setText("⚡ 一键开启所需权限（还差 " + Math.max(1, missingPerms) + " 项）");
+            actionButton.setOnClickListener(view -> startActivity(new Intent(this, PermissionsActivity.class)));
             actionButton.setVisibility(View.VISIBLE);
         } else if (needsBg) {
-            nextStep.setText("地点提醒需要在「提醒设置」里开启后台定位。");
-            actionButton.setText("去开启后台定位");
-            actionButton.setOnClickListener(view -> startActivity(new Intent(this, PlacesActivity.class)));
+            nextStep.setText("地点提醒需要在「一键权限设置」里开启后台定位。");
+            actionButton.setText("⚡ 一键开启所需权限（还差 " + Math.max(1, missingPerms) + " 项）");
+            actionButton.setOnClickListener(view -> startActivity(new Intent(this, PermissionsActivity.class)));
+            actionButton.setVisibility(View.VISIBLE);
+        } else if (missingPerms > 0) {
+            nextStep.setText("还有后台运行权限未开启（锁屏时可能无法拉起倒计时），请点下方按钮一键补齐。");
+            actionButton.setText("⚡ 一键开启所需权限（还差 " + missingPerms + " 项）");
+            actionButton.setOnClickListener(view -> startActivity(new Intent(this, PermissionsActivity.class)));
             actionButton.setVisibility(View.VISIBLE);
         } else if (needsComputer) {
             nextStep.setText("还没收到电脑信号。请到「提醒设置 → 电脑连接」完成配置。");
@@ -130,6 +136,9 @@ public final class SetupActivity extends Activity {
         }
 
         progressList.removeAllViews();
+        ui.checkRow(progressList, missingPerms == 0, "系统与后台权限",
+            missingPerms == 0 ? "定位、省电无限制与后台弹窗均已就绪" : "还差 " + missingPerms + " 项权限，点击一键开启",
+            () -> startActivity(new Intent(this, PermissionsActivity.class)));
         ui.checkRow(progressList, recognition, "考勤识别",
             recognition ? "已开启" : "未开启，点击去系统设置",
             () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
