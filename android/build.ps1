@@ -19,11 +19,31 @@ try {
     [void][IO.Directory]::CreateDirectory($attendanceClasses)
     [void][IO.Directory]::CreateDirectory($attendanceDex)
     $attendanceResources = Join-Path $attendanceTemp 'resources.zip'
+    $attendanceExtraZip = Join-Path $attendanceTemp 'extra-resources.zip'
     $attendanceUnsigned = Join-Path $attendanceTemp 'unsigned.apk'
     $attendanceAligned = Join-Path $attendanceTemp 'aligned.apk'
     $attendanceClassJar = Join-Path $attendanceTemp 'classes.jar'
+
+    $baiduAk = ''
+    $localProps = Join-Path (Split-Path -Parent $PSScriptRoot) 'local.properties'
+    if (Test-Path -LiteralPath $localProps) {
+        foreach ($line in [IO.File]::ReadAllLines($localProps)) {
+            if ($line -match '^\s*BAIDU_MAP_AK\s*=\s*(.+?)\s*$') {
+                $baiduAk = $Matches[1]
+                break
+            }
+        }
+    }
+    $extraResDir = Join-Path $attendanceTemp 'extra-res'
+    $extraValuesDir = Join-Path $extraResDir 'values'
+    [void][IO.Directory]::CreateDirectory($extraValuesDir)
+    $escapedAk = [Security.SecurityElement]::Escape($baiduAk)
+    $secretsXml = "<?xml version=`"1.0`" encoding=`"utf-8`"?>`n<resources>`n    <string name=`"baidu_map_ak`">$escapedAk</string>`n</resources>`n"
+    [IO.File]::WriteAllText((Join-Path $extraValuesDir 'secrets.xml'), $secretsXml, (New-Object System.Text.UTF8Encoding($false)))
+
     Invoke-AttendanceBuildStep (Join-Path $attendanceBuildTools 'aapt2.exe') @('compile','--dir',(Join-Path $PSScriptRoot 'res'),'-o',$attendanceResources)
-    Invoke-AttendanceBuildStep (Join-Path $attendanceBuildTools 'aapt2.exe') @('link','-I',$attendanceAndroidJar,'--manifest',(Join-Path $PSScriptRoot 'AndroidManifest.xml'),'-A',(Join-Path $PSScriptRoot 'assets'),'--min-sdk-version','26','--target-sdk-version','35','--version-code','7','--version-name','2.5','-o',$attendanceUnsigned,$attendanceResources)
+    Invoke-AttendanceBuildStep (Join-Path $attendanceBuildTools 'aapt2.exe') @('compile','--dir',$extraResDir,'-o',$attendanceExtraZip)
+    Invoke-AttendanceBuildStep (Join-Path $attendanceBuildTools 'aapt2.exe') @('link','-I',$attendanceAndroidJar,'--manifest',(Join-Path $PSScriptRoot 'AndroidManifest.xml'),'-A',(Join-Path $PSScriptRoot 'assets'),'--min-sdk-version','26','--target-sdk-version','35','--version-code','8','--version-name','2.6','-o',$attendanceUnsigned,$attendanceResources,$attendanceExtraZip)
     $attendanceJava = Get-ChildItem -Path $PSScriptRoot -Filter '*.java' -File | ForEach-Object FullName
     Invoke-AttendanceBuildStep 'javac.exe' (@('-encoding','UTF-8','--release','8','-classpath',$attendanceAndroidJar,'-d',$attendanceClasses) + @($attendanceJava))
     Invoke-AttendanceBuildStep 'jar.exe' @('cf',$attendanceClassJar,'-C',$attendanceClasses,'.')

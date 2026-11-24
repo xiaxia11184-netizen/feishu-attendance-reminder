@@ -22,6 +22,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+
 public final class MapActivity extends Activity {
     private WebView view;
     private CancellationSignal pendingLocation;
@@ -36,15 +40,18 @@ public final class MapActivity extends Activity {
         super.onCreate(saved);
         view = new WebView(this);
         view.getSettings().setJavaScriptEnabled(true);
+        view.getSettings().setDomStorageEnabled(true);
         view.getSettings().setAllowFileAccess(false);
         view.getSettings().setAllowContentAccess(false);
-        view.getSettings().setUserAgentString("FeishuAttendanceAssistantMap/2.5 (Android)");
+        view.getSettings().setUserAgentString("FeishuAttendanceAssistantMap/2.6 (Android)");
         view.addJavascriptInterface(new Picker(), "PlacePicker");
         view.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {
                 if (request.isForMainFrame()) {
                     String url = request.getUrl().toString();
-                    if ("https://www.openstreetmap.org/copyright".equals(url) || url.startsWith("https://ditu.amap.com")) {
+                    if ("https://www.openstreetmap.org/copyright".equals(url) ||
+                        url.startsWith("https://map.baidu.com") ||
+                        url.startsWith("https://api.map.baidu.com")) {
                         try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); }
                         catch (android.content.ActivityNotFoundException ignored) { }
                     }
@@ -80,7 +87,32 @@ public final class MapActivity extends Activity {
             Location start = recentLocation();
             anchor = start == null ? "35,105,4" : start.getLatitude() + "," + start.getLongitude() + ",16";
         }
-        view.loadUrl("file:///android_asset/map.html#" + anchor);
+
+        int akId = getResources().getIdentifier("baidu_map_ak", "string", getPackageName());
+        String ak = akId == 0 ? "" : getString(akId);
+        try {
+            String html = readAsset("map.html")
+                .replace("__BAIDU_AK__", escapeJs(ak))
+                .replace("__INITIAL_ANCHOR__", escapeJs(anchor));
+            view.loadDataWithBaseURL("https://map.attendance.local/", html, "text/html", "UTF-8", null);
+        } catch (IOException error) {
+            view.loadUrl("file:///android_asset/map.html#" + anchor);
+        }
+    }
+
+    private String readAsset(String name) throws IOException {
+        try (InputStream stream = getAssets().open(name);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = stream.read(buffer)) != -1) out.write(buffer, 0, count);
+            return out.toString("UTF-8");
+        }
+    }
+
+    private static String escapeJs(String value) {
+        return value.replace("\\", "\\\\").replace("'", "\\'").replace("\"", "\\\"")
+            .replace("\r", "").replace("\n", "");
     }
 
     private void setupEdgeToEdge() {

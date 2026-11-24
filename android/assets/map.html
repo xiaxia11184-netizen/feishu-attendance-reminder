@@ -3,27 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://*.is.autonavi.com https://tile.openstreetmap.org data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta name="referrer" content="origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://*.baidu.com https://*.bdimg.com https://*.baidustatic.com https://*.bdstatic.com; img-src https://*.baidu.com https://*.bdimg.com https://*.baidustatic.com https://*.bdstatic.com https://*.is.autonavi.com https://tile.openstreetmap.org data: blob:; style-src 'unsafe-inline' https://*.baidu.com https://*.bdimg.com https://*.baidustatic.com https://*.bdstatic.com; connect-src https://*.baidu.com https://*.bdimg.com https://*.baidustatic.com https://*.bdstatic.com; font-src https://*.baidu.com https://*.bdimg.com https://*.baidustatic.com https://*.bdstatic.com data:">
 <title>在地图上选点</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#e8ede9;color:#172b22;font:15px system-ui,sans-serif;overflow:hidden}
-#map{position:absolute;inset:0;overflow:hidden;touch-action:none;background:#e1e8e3}
-#map img{position:absolute;width:256px;height:256px;pointer-events:none;user-select:none}
-#ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:96px;height:96px;border-radius:100%;border:2px dashed #0b6b4a88;background:#0b6b4a14;pointer-events:none}
-#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:100%;border:3px solid #fff;background:#0b6b4a;box-shadow:0 0 0 2px #0b6b4a;pointer-events:none}
-.panel{position:absolute;left:14px;right:14px;display:flex;gap:8px;align-items:center}
-.top{top:34px;justify-content:space-between}
-.tools{display:flex;gap:8px;align-items:center}
-.bottom{bottom:28px;background:#fff;padding:12px 14px;border-radius:14px;justify-content:space-between;box-shadow:0 6px 24px #0002}
-button{padding:11px 14px;border:0;border-radius:10px;background:#fff;color:#172b22;font:inherit;font-weight:600;box-shadow:0 1px 6px #0002}
+#map{position:absolute;inset:0;overflow:hidden;background:#e1e8e3}
+#map img.fallback-tile{position:absolute;width:256px;height:256px;pointer-events:none;user-select:none}
+#ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:96px;height:96px;border-radius:100%;border:2px dashed #0b6b4a88;background:#0b6b4a14;pointer-events:none;z-index:10}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:100%;border:3px solid #fff;background:#0b6b4a;box-shadow:0 0 0 2px #0b6b4a;pointer-events:none;z-index:10}
+#topPanel{position:absolute;left:14px;right:14px;top:34px;display:flex;flex-direction:column;gap:8px;z-index:20;pointer-events:none}
+#topPanel>*{pointer-events:auto}
+.search-row{display:flex;gap:8px;align-items:center}
+.tools-row{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+#keyword{flex:1;min-width:0;height:42px;padding:0 12px;border:0;border-radius:10px;background:#fff;color:#172b22;font:inherit;box-shadow:0 2px 10px #0002;outline:none}
+#keyword::placeholder{color:#788c82}
+#results{background:#fff;border-radius:12px;box-shadow:0 6px 24px #0003;max-height:230px;overflow-y:auto;display:none}
+.result-item{display:block;width:100%;text-align:left;padding:10px 14px;border:0;border-bottom:1px solid #eef2ef;background:#fff;border-radius:0;box-shadow:none;font-weight:400}
+.result-item:last-child{border-bottom:0}
+.result-item:active{background:#eef5f0}
+.result-title{font-weight:600;color:#172b22;font-size:15px}
+.result-addr{color:#5a6e64;font-size:12px;margin-top:2px}
+.result-empty{padding:12px 14px;color:#5a6e64;font-size:13px}
+.bottom{position:absolute;left:14px;right:14px;bottom:28px;background:#fff;padding:12px 14px;border-radius:14px;display:flex;gap:8px;align-items:center;justify-content:space-between;box-shadow:0 6px 24px #0002;z-index:20}
+button{padding:10px 14px;border:0;border-radius:10px;background:#fff;color:#172b22;font:inherit;font-weight:600;box-shadow:0 2px 10px #0002}
 button:active{opacity:.85}
+#searchBtn{background:#17604c;color:#fff;padding:10px 14px}
 #choose{background:#0b6b4a;color:#fff;padding:11px 18px}
 #coords{font-size:12px;color:#394d43}
-#status{position:absolute;left:50%;top:88px;transform:translateX(-50%);background:#ffffffeb;padding:6px 12px;border-radius:999px;font-size:12px;color:#172b22;box-shadow:0 2px 10px #0002;pointer-events:none;display:none;white-space:nowrap}
+#status{position:absolute;left:50%;top:138px;transform:translateX(-50%);background:#ffffffeb;padding:6px 12px;border-radius:999px;font-size:12px;color:#172b22;box-shadow:0 2px 10px #0002;pointer-events:none;display:none;white-space:nowrap;z-index:20}
 #status.error{background:#fff3e0;color:#8c4a00}
-#credit{position:absolute;right:6px;bottom:2px;background:#ffffffd9;font-size:10px;padding:2px 6px;border-radius:4px;color:#24382d;text-decoration:none}
+#credit{position:absolute;right:6px;bottom:2px;background:#ffffffd9;font-size:10px;padding:2px 6px;border-radius:4px;color:#24382d;text-decoration:none;display:none;z-index:20}
 </style>
 </head>
 <body>
@@ -31,27 +42,42 @@ button:active{opacity:.85}
 <div id="ring"></div>
 <div id="cross"></div>
 <div id="status"></div>
-<div class="panel top" id="topPanel">
-    <button id="back">返回</button>
-    <span class="tools">
+<div id="topPanel">
+    <div class="search-row">
+        <button id="back">返回</button>
+        <input id="keyword" type="search" placeholder="搜索公司 / 大厦 / 地点" autocomplete="off">
+        <button id="searchBtn">搜索</button>
+    </div>
+    <div id="results"></div>
+    <div class="tools-row">
         <button id="locate">定位</button>
         <button id="out" aria-label="缩小">−</button>
         <button id="in" aria-label="放大">＋</button>
-    </span>
+    </div>
 </div>
-<div class="panel bottom" id="bottomPanel">
-    <div>地图中心点<br><span id="coords"></span></div>
+<div class="bottom" id="bottomPanel">
+    <div><span id="panelLabel">百度地图中心点</span><br><span id="coords"></span></div>
     <button id="choose">选这里</button>
 </div>
 <a id="credit" href="https://www.openstreetmap.org/copyright">© 高德地图 / OpenStreetMap</a>
 <script>
-const map = document.getElementById('map');
+const RAW_AK = '__BAIDU_AK__';
+const RAW_ANCHOR = '__INITIAL_ANCHOR__';
+const AK = RAW_AK.startsWith('__') ? '' : RAW_AK.trim();
+const anchorText = RAW_ANCHOR.startsWith('__') ? location.hash.slice(1) : RAW_ANCHOR;
+
+const mapEl = document.getElementById('map');
 const coords = document.getElementById('coords');
 const statusEl = document.getElementById('status');
 const topPanel = document.getElementById('topPanel');
 const bottomPanel = document.getElementById('bottomPanel');
+const keywordEl = document.getElementById('keyword');
+const searchBtn = document.getElementById('searchBtn');
+const resultsEl = document.getElementById('results');
+const panelLabel = document.getElementById('panelLabel');
+const creditEl = document.getElementById('credit');
 
-const PI = Math.PI, A = 6378245.0, EE = 0.00669342162296594323;
+const PI = Math.PI, A = 6378245.0, EE = 0.00669342162296594323, X_PI = PI * 3000.0 / 180.0;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const wrap = (value, size) => (value % size + size) % size;
 
@@ -99,17 +125,40 @@ function gcjToWgs(gcjLat, gcjLon) {
     }
     return [wLat, wLon];
 }
+function gcjToBd(lat, lon) {
+    if (outOfChina(lat, lon)) return [lat, lon];
+    const z = Math.hypot(lon, lat) + 0.00002 * Math.sin(lat * X_PI);
+    const theta = Math.atan2(lat, lon) + 0.000003 * Math.cos(lon * X_PI);
+    return [z * Math.sin(theta) + 0.006, z * Math.cos(theta) + 0.0065];
+}
+function bdToGcj(bdLat, bdLon) {
+    if (outOfChina(bdLat, bdLon)) return [bdLat, bdLon];
+    const x = bdLon - 0.0065;
+    const y = bdLat - 0.006;
+    const z = Math.hypot(x, y) - 0.00002 * Math.sin(y * X_PI);
+    const theta = Math.atan2(y, x) - 0.000003 * Math.cos(x * X_PI);
+    return [z * Math.sin(theta), z * Math.cos(theta)];
+}
+function wgsToBd(lat, lon) {
+    const [gLat, gLon] = wgsToGcj(lat, lon);
+    return gcjToBd(gLat, gLon);
+}
+function bdToWgs(bdLat, bdLon) {
+    const [gLat, gLon] = bdToGcj(bdLat, bdLon);
+    return gcjToWgs(gLat, gLon);
+}
 
-const start = location.hash.slice(1).split(',').map(Number);
-const startLat = Number.isFinite(start[0]) ? start[0] : 35;
-const startLon = Number.isFinite(start[1]) ? start[1] : 105;
-let [lat, lon] = wgsToGcj(startLat, startLon);
+const start = anchorText.split(',').map(Number);
+let curWgsLat = Number.isFinite(start[0]) ? start[0] : 35;
+let curWgsLon = Number.isFinite(start[1]) ? start[1] : 105;
 let zoom = clamp(Number.isFinite(start[2]) ? Math.round(start[2]) : 4, 3, 18);
-let tiles = new Map(), frame = 0, userMoved = false;
-let failedTiles = 0, statusTimer = 0;
-const pointers = new Map();
-let tapCandidate = null, pinchBase = 0;
+let userMoved = false, statusTimer = 0;
+let bmap = null, useBaidu = false, fallbackActive = false, loadTimer = 0;
+let localSearch = null, globalSearch = null;
 
+function updateCoordsText() {
+    coords.textContent = `${curWgsLat.toFixed(6)}, ${curWgsLon.toFixed(6)}`;
+}
 function updateStatusTop() {
     statusEl.style.top = (topPanel.offsetTop + topPanel.offsetHeight + 8) + 'px';
 }
@@ -127,27 +176,142 @@ function setStatus(msg, kind, durationMs) {
     statusEl.style.display = 'block';
     if (durationMs > 0) statusTimer = setTimeout(() => setStatus('', '', 0), durationMs);
 }
-
-function project() {
-    const size = 256 * (2 ** zoom);
-    const angle = clamp(lat, -85.051128, 85.051128) * Math.PI / 180;
-    return [(lon + 180) / 360 * size, (1 - Math.asinh(Math.tan(angle)) / Math.PI) / 2 * size];
-}
-function shift(dx, dy) {
-    const size = 256 * (2 ** zoom);
-    const [x, y] = project();
-    lon = wrap(x + dx, size) / size * 360 - 180;
-    lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * clamp(y + dy, 0, size) / size))) * 180 / Math.PI;
-    requestRender();
-}
-function requestRender() {
-    if (!frame) frame = requestAnimationFrame(() => { frame = 0; render(); });
+function hideResults() {
+    resultsEl.style.display = 'none';
 }
 
-function tileUrl(stage, z, wx, ty) {
+function renderSearchResults(results, isGlobalRetry) {
+    resultsEl.innerHTML = '';
+    const ok = typeof BMAP_STATUS_SUCCESS !== 'undefined' && localSearch &&
+        (isGlobalRetry ? globalSearch.getStatus() : localSearch.getStatus()) === BMAP_STATUS_SUCCESS;
+    const count = ok && results ? Math.min(6, results.getCurrentNumPois()) : 0;
+    if (count === 0) {
+        if (!isGlobalRetry && globalSearch) {
+            globalSearch.search(keywordEl.value.trim());
+            return;
+        }
+        const empty = document.createElement('div');
+        empty.className = 'result-empty';
+        empty.textContent = '未找到相关地点，请换个关键词试试';
+        resultsEl.appendChild(empty);
+        resultsEl.style.display = 'block';
+        updateStatusTop();
+        return;
+    }
+    for (let i = 0; i < count; i++) {
+        const poi = results.getPoi(i);
+        if (!poi || !poi.point) continue;
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'result-item';
+        const title = document.createElement('div');
+        title.className = 'result-title';
+        title.textContent = poi.title || '未知地点';
+        item.appendChild(title);
+        if (poi.address) {
+            const addr = document.createElement('div');
+            addr.className = 'result-addr';
+            addr.textContent = poi.address;
+            item.appendChild(addr);
+        }
+        item.onclick = () => {
+            userMoved = true;
+            hideResults();
+            keywordEl.blur();
+            bmap.centerAndZoom(poi.point, 17);
+            const [wLat, wLon] = bdToWgs(poi.point.lat, poi.point.lng);
+            curWgsLat = wLat;
+            curWgsLon = wLon;
+            updateCoordsText();
+            updateStatusTop();
+        };
+        resultsEl.appendChild(item);
+    }
+    resultsEl.style.display = 'block';
+    updateStatusTop();
+}
+
+function doSearch() {
+    const query = keywordEl.value.trim();
+    if (!query) {
+        keywordEl.focus();
+        setStatus('请输入要搜索的地点名称', 'info', 2200);
+        return;
+    }
+    if (!useBaidu || !localSearch) {
+        setStatus('搜索功能需要百度地图在线模式', 'error', 2600);
+        return;
+    }
+    setStatus('正在搜索…', 'info', 0);
+    localSearch.search(query);
+}
+
+window.initBaiduMap = () => {
+    if (fallbackActive || !window.BMap) return;
+    if (loadTimer) { clearTimeout(loadTimer); loadTimer = 0; }
+    useBaidu = true;
+    mapEl.innerHTML = '';
+    const [bLat, bLon] = wgsToBd(curWgsLat, curWgsLon);
+    bmap = new BMap.Map('map', { enableMapClick: false });
+    bmap.centerAndZoom(new BMap.Point(bLon, bLat), clamp(zoom, 3, 19));
+    bmap.enableDragging();
+    bmap.enablePinchToZoom();
+    bmap.enableInertialDragging();
+    bmap.enableDoubleClickZoom();
+    const syncCenter = () => {
+        const c = bmap.getCenter();
+        const [wLat, wLon] = bdToWgs(c.lat, c.lng);
+        curWgsLat = wLat;
+        curWgsLon = wLon;
+        zoom = bmap.getZoom();
+        updateCoordsText();
+    };
+    bmap.addEventListener('dragstart', () => { userMoved = true; hideResults(); updateStatusTop(); });
+    bmap.addEventListener('moving', syncCenter);
+    bmap.addEventListener('moveend', syncCenter);
+    bmap.addEventListener('zoomend', syncCenter);
+    bmap.addEventListener('click', () => { hideResults(); updateStatusTop(); });
+    syncCenter();
+    localSearch = new BMap.LocalSearch(bmap, {
+        pageCapacity: 6,
+        onSearchComplete: results => {
+            if (statusEl.dataset.kind === 'info') setStatus('', '', 0);
+            renderSearchResults(results, false);
+        }
+    });
+    globalSearch = new BMap.LocalSearch('全国', {
+        pageCapacity: 6,
+        onSearchComplete: results => {
+            if (statusEl.dataset.kind === 'info') setStatus('', '', 0);
+            renderSearchResults(results, true);
+        }
+    });
+};
+
+/* Fallback lightweight tile renderer when offline or AK is absent */
+let fbLat = 35, fbLon = 105, fbTiles = new Map(), fbFrame = 0, fbFailed = 0;
+const pointers = new Map();
+let tapCandidate = null, pinchBase = 0;
+
+function fbProject() {
+    const size = 256 * (2 ** zoom);
+    const angle = clamp(fbLat, -85.051128, 85.051128) * PI / 180;
+    return [(fbLon + 180) / 360 * size, (1 - Math.asinh(Math.tan(angle)) / PI) / 2 * size];
+}
+function fbShift(dx, dy) {
+    const size = 256 * (2 ** zoom);
+    const [x, y] = fbProject();
+    fbLon = wrap(x + dx, size) / size * 360 - 180;
+    fbLat = Math.atan(Math.sinh(PI * (1 - 2 * clamp(y + dy, 0, size) / size))) * 180 / PI;
+    fbRequestRender();
+}
+function fbRequestRender() {
+    if (!fbFrame) fbFrame = requestAnimationFrame(() => { fbFrame = 0; fbRender(); });
+}
+function fbTileUrl(stage, z, wx, ty) {
     const server = ((wx + ty) & 3) + 1;
     if (stage === 0) {
-        return outOfChina(lat, lon)
+        return outOfChina(fbLat, fbLon)
             ? `https://tile.openstreetmap.org/${z}/${wx}/${ty}.png`
             : `https://wprd0${server}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&style=7&x=${wx}&y=${ty}&z=${z}`;
     }
@@ -156,136 +320,139 @@ function tileUrl(stage, z, wx, ty) {
     }
     return `https://tile.openstreetmap.org/${z}/${wx}/${ty}.png`;
 }
-
-function render() {
-    const [x, y] = project();
-    const left = x - map.clientWidth / 2, top = y - map.clientHeight / 2;
+function fbRender() {
+    const [x, y] = fbProject();
+    const left = x - mapEl.clientWidth / 2, top = y - mapEl.clientHeight / 2;
     const edge = 2 ** zoom;
     const next = new Map();
-    for (let tx = Math.floor(left / 256); tx <= Math.floor((left + map.clientWidth - 1) / 256); tx++) {
-        for (let ty = Math.max(0, Math.floor(top / 256)); ty < edge && ty <= Math.floor((top + map.clientHeight - 1) / 256); ty++) {
+    for (let tx = Math.floor(left / 256); tx <= Math.floor((left + mapEl.clientWidth - 1) / 256); tx++) {
+        for (let ty = Math.max(0, Math.floor(top / 256)); ty < edge && ty <= Math.floor((top + mapEl.clientHeight - 1) / 256); ty++) {
             const key = `${zoom}/${tx}/${ty}`;
-            let img = tiles.get(key);
+            let img = fbTiles.get(key);
             if (!img) {
-                const wx = wrap(tx, edge);
-                const zSnap = zoom, tySnap = ty;
+                const wx = wrap(tx, edge), zSnap = zoom, tySnap = ty;
                 img = document.createElement('img');
+                img.className = 'fallback-tile';
                 img.alt = '';
                 img.dataset.stage = '0';
-                img.onload = () => {
-                    if (!img.isConnected) return;
-                    failedTiles = 0;
-                    if (statusEl.dataset.kind === 'error') setStatus('', '', 0);
-                };
+                img.onload = () => { if (img.isConnected) fbFailed = 0; };
                 img.onerror = () => {
                     if (!img.isConnected) return;
-                    const stage = Number(img.dataset.stage || '0') + 1;
-                    if (stage <= 2) {
-                        img.dataset.stage = String(stage);
-                        img.src = tileUrl(stage, zSnap, wx, tySnap);
-                    } else {
-                        failedTiles++;
-                        if (failedTiles >= 3) setStatus('地图加载失败，请检查网络', 'error', 0);
-                    }
+                    const st = Number(img.dataset.stage || '0') + 1;
+                    if (st <= 2) { img.dataset.stage = String(st); img.src = fbTileUrl(st, zSnap, wx, tySnap); }
+                    else if (++fbFailed >= 3) setStatus('地图加载失败，请检查网络', 'error', 0);
                 };
-                img.src = tileUrl(0, zSnap, wx, tySnap);
-                map.appendChild(img);
+                img.src = fbTileUrl(0, zSnap, wx, tySnap);
+                mapEl.appendChild(img);
             }
             img.style.transform = `translate(${Math.round(tx * 256 - left)}px,${Math.round(ty * 256 - top)}px)`;
             next.set(key, img);
         }
     }
-    for (const [key, img] of tiles) if (!next.has(key)) img.remove();
-    tiles = next;
-    const [wLat, wLon] = gcjToWgs(lat, lon);
-    coords.textContent = `${wLat.toFixed(6)}, ${wLon.toFixed(6)}`;
+    for (const [key, img] of fbTiles) if (!next.has(key)) img.remove();
+    fbTiles = next;
+    const [wLat, wLon] = gcjToWgs(fbLat, fbLon);
+    curWgsLat = wLat;
+    curWgsLon = wLon;
+    updateCoordsText();
 }
-
 function midpoint(mapPts) {
     const pts = Array.from(mapPts.values());
     return { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
 }
-
-map.onpointerdown = event => {
-    map.setPointerCapture(event.pointerId);
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pointers.size === 1) {
-        tapCandidate = { id: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
-        pinchBase = 0;
-    } else if (pointers.size === 2) {
-        tapCandidate = null;
-        const pts = Array.from(pointers.values());
-        pinchBase = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-    }
-};
-map.onpointermove = event => {
-    const prev = pointers.get(event.pointerId);
-    if (!prev) return;
-    const prevMid = pointers.size === 2 ? midpoint(pointers) : null;
-    const dx = prev.x - event.clientX;
-    const dy = prev.y - event.clientY;
-    prev.x = event.clientX;
-    prev.y = event.clientY;
-    if (pointers.size === 1) {
-        if (tapCandidate && tapCandidate.id === event.pointerId && !tapCandidate.moved) {
-            if (Math.hypot(event.clientX - tapCandidate.startX, event.clientY - tapCandidate.startY) > 5) {
+function startFallback(reason) {
+    if (useBaidu || fallbackActive) return;
+    fallbackActive = true;
+    if (loadTimer) { clearTimeout(loadTimer); loadTimer = 0; }
+    document.querySelector('.search-row').style.display = 'flex';
+    keywordEl.style.display = 'none';
+    searchBtn.style.display = 'none';
+    resultsEl.style.display = 'none';
+    panelLabel.textContent = '地图中心点';
+    creditEl.style.display = 'block';
+    mapEl.style.touchAction = 'none';
+    [fbLat, fbLon] = wgsToGcj(curWgsLat, curWgsLon);
+    zoom = clamp(zoom, 3, 18);
+    if (reason) setStatus(reason, 'info', 3000);
+    mapEl.onpointerdown = event => {
+        mapEl.setPointerCapture(event.pointerId);
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (pointers.size === 1) {
+            tapCandidate = { id: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
+            pinchBase = 0;
+        } else if (pointers.size === 2) {
+            tapCandidate = null;
+            const pts = Array.from(pointers.values());
+            pinchBase = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+    };
+    mapEl.onpointermove = event => {
+        const prev = pointers.get(event.pointerId);
+        if (!prev) return;
+        const prevMid = pointers.size === 2 ? midpoint(pointers) : null;
+        const dx = prev.x - event.clientX, dy = prev.y - event.clientY;
+        prev.x = event.clientX; prev.y = event.clientY;
+        if (pointers.size === 1) {
+            if (tapCandidate && tapCandidate.id === event.pointerId && !tapCandidate.moved &&
+                Math.hypot(event.clientX - tapCandidate.startX, event.clientY - tapCandidate.startY) > 5) {
                 tapCandidate.moved = true;
             }
-        }
-        if (!tapCandidate || tapCandidate.moved) {
-            userMoved = true;
-            shift(dx, dy);
-        }
-    } else if (pointers.size === 2) {
-        const pts = Array.from(pointers.values());
-        const nextMid = midpoint(pointers);
-        if (prevMid) {
-            userMoved = true;
-            shift(prevMid.x - nextMid.x, prevMid.y - nextMid.y);
-        }
-        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        if (pinchBase > 10 && dist > 10) {
-            if (dist / pinchBase > 1.35 && zoom < 18) {
-                zoom = clamp(zoom + 1, 3, 18);
-                pinchBase = dist;
-                userMoved = true;
-                requestRender();
-            } else if (dist / pinchBase < 0.74 && zoom > 3) {
-                zoom = clamp(zoom - 1, 3, 18);
-                pinchBase = dist;
-                userMoved = true;
-                requestRender();
+            if (!tapCandidate || tapCandidate.moved) { userMoved = true; fbShift(dx, dy); }
+        } else if (pointers.size === 2) {
+            const pts = Array.from(pointers.values());
+            const nextMid = midpoint(pointers);
+            if (prevMid) { userMoved = true; fbShift(prevMid.x - nextMid.x, prevMid.y - nextMid.y); }
+            const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            if (pinchBase > 10 && dist > 10) {
+                if (dist / pinchBase > 1.35 && zoom < 18) { zoom++; pinchBase = dist; userMoved = true; fbRequestRender(); }
+                else if (dist / pinchBase < 0.74 && zoom > 3) { zoom--; pinchBase = dist; userMoved = true; fbRequestRender(); }
             }
         }
-    }
-};
-function endPointer(event, allowTap) {
-    if (allowTap && tapCandidate && tapCandidate.id === event.pointerId && !tapCandidate.moved && pointers.size === 1) {
-        userMoved = true;
-        shift(event.clientX - map.clientWidth / 2, event.clientY - map.clientHeight / 2);
-    }
-    pointers.delete(event.pointerId);
-    if (pointers.size < 2) pinchBase = 0;
-    if (pointers.size === 0) tapCandidate = null;
+    };
+    const endFb = (event, allowTap) => {
+        if (allowTap && tapCandidate && tapCandidate.id === event.pointerId && !tapCandidate.moved && pointers.size === 1) {
+            userMoved = true;
+            fbShift(event.clientX - mapEl.clientWidth / 2, event.clientY - mapEl.clientHeight / 2);
+        }
+        pointers.delete(event.pointerId);
+        if (pointers.size < 2) pinchBase = 0;
+        if (pointers.size === 0) tapCandidate = null;
+    };
+    mapEl.onpointerup = event => endFb(event, true);
+    mapEl.onpointercancel = event => endFb(event, false);
+    fbRequestRender();
 }
-map.onpointerup = event => endPointer(event, true);
-map.onpointercancel = event => endPointer(event, false);
 
-document.getElementById('out').onclick = () => { userMoved = true; zoom = clamp(zoom - 1, 3, 18); requestRender(); };
-document.getElementById('in').onclick = () => { userMoved = true; zoom = clamp(zoom + 1, 3, 18); requestRender(); };
-document.getElementById('locate').onclick = () => PlacePicker.locate();
-document.getElementById('choose').onclick = () => {
-    const [wLat, wLon] = gcjToWgs(lat, lon);
-    PlacePicker.select(wLat, wLon);
+searchBtn.onclick = doSearch;
+keywordEl.addEventListener('keydown', event => { if (event.key === 'Enter') doSearch(); });
+document.getElementById('out').onclick = () => {
+    userMoved = true;
+    if (useBaidu && bmap) bmap.zoomOut();
+    else { zoom = clamp(zoom - 1, 3, 18); fbRequestRender(); }
 };
+document.getElementById('in').onclick = () => {
+    userMoved = true;
+    if (useBaidu && bmap) bmap.zoomIn();
+    else { zoom = clamp(zoom + 1, 3, 18); fbRequestRender(); }
+};
+document.getElementById('locate').onclick = () => PlacePicker.locate();
+document.getElementById('choose').onclick = () => PlacePicker.select(curWgsLat, curWgsLon);
 document.getElementById('back').onclick = () => PlacePicker.close();
 
 window.onLocation = (wgsLat, wgsLon, force) => {
     if (!force && userMoved) return;
-    [lat, lon] = wgsToGcj(wgsLat, wgsLon);
+    curWgsLat = wgsLat;
+    curWgsLon = wgsLon;
     if (zoom < 16) zoom = 16;
+    if (useBaidu && bmap) {
+        const [bLat, bLon] = wgsToBd(wgsLat, wgsLon);
+        bmap.centerAndZoom(new BMap.Point(bLon, bLat), Math.max(bmap.getZoom(), 17));
+    } else if (fallbackActive) {
+        [fbLat, fbLon] = wgsToGcj(wgsLat, wgsLon);
+        fbRequestRender();
+    }
+    updateCoordsText();
     setStatus('已定位到当前位置', 'ok', 2500);
-    requestRender();
 };
 window.setLocateStatus = msg => {
     const persist = Boolean(msg && msg.indexOf('正在') >= 0);
@@ -297,8 +464,21 @@ window.setSafeInsets = (topDp, bottomDp) => {
     updateStatusTop();
 };
 
-addEventListener('resize', () => { updateStatusTop(); requestRender(); });
-requestRender();
+addEventListener('resize', () => {
+    updateStatusTop();
+    if (fallbackActive) fbRequestRender();
+});
+
+updateCoordsText();
+if (AK) {
+    loadTimer = setTimeout(() => startFallback('百度地图加载超时，已切换备用底图'), 8000);
+    const script = document.createElement('script');
+    script.src = `https://api.map.baidu.com/api?v=3.0&ak=${encodeURIComponent(AK)}&s=1&callback=initBaiduMap`;
+    script.onerror = () => startFallback('百度地图加载失败，已切换备用底图');
+    document.body.appendChild(script);
+} else {
+    startFallback('');
+}
 </script>
 </body>
 </html>
